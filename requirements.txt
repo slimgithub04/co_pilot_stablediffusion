@@ -1,0 +1,10 @@
+fastapi
+uvicorn[standard]
+python-dotenv
+jinja2
+requests
+groq
+aiohttp
+pillow
+qrcode[pil]
+clip-interrogator

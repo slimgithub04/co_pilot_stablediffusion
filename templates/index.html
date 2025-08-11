@@ -1,0 +1,645 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Decopp AI Studio - Create stunning decorative images for social media and client quotes using AI">
+    <meta name="keywords" content="AI, image generation, decor, interior design, stable diffusion">
+    <title>Decor AI Studio</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;700&family=Cormorant+Garamond:wght@400;500;600&family=Italiana&family=Montserrat:wght@300;400;500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+    
+    <div id="particles-container"></div>
+    <div class="container-fluid">
+        <header class="app-header">
+            <div class="header-accent"></div>
+            <h1>Decopp AI Studio</h1>
+            <p>Create stunning decorative images for social media and client quotes</p>
+        </header>
+        <div class="row">
+            <!-- Left Column: Controls -->
+            <div class="col-lg-7">
+                <div class="card-custom mb-4">
+                    <h5>Generation Mode</h5>
+                    <div class="btn-group mode-selector" role="group">
+                        <button type="button" class="btn btn-mode active" id="btn-text-to-image">
+                            <i class="bi bi-type mode-icon"></i> Text to Image
+                        </button>
+                        <button type="button" class="btn btn-mode" id="btn-image-to-text">
+                            <i class="bi bi-file-earmark-text mode-icon"></i> Image to Text
+                        </button>
+                        
+                    </div>
+                    <!-- Other modes have been removed, keeping only text-to-image and image-to-text -->
+
+                    <!-- Text-to-Image has no special inputs, this is the default -->
+
+                    <!-- Text-to-Image has no special inputs, this is the default -->
+                    <!-- Other mode controls have been removed, keeping only text-to-image and image-to-text -->
+
+                    <!-- Image to Text Controls -->
+                    <div id="image-to-text-area" class="mb-3 d-none">
+                        <label for="image-to-text-input" class="form-label">Upload Image for Text Description</label>
+                        <p class="text-muted small">Upload an image to generate a descriptive text prompt using either local CLIP model or Groq AI.</p>
+                        
+                        <!-- Model Selection -->
+                        <div class="mb-3">
+                            <label class="form-label">AI Model</label>
+                            <div class="btn-group w-100" role="group">
+                                <input type="radio" class="btn-check" name="image-to-text-model" id="model-clip" value="clip" checked>
+                                <label class="btn btn-outline-primary" for="model-clip">
+                                    <i class="bi bi-cpu"></i> CLIP (Local)
+                                </label>
+                                <input type="radio" class="btn-check" name="image-to-text-model" id="model-groq" value="groq">
+                                <label class="btn btn-outline-primary" for="model-groq">
+                                    <i class="bi bi-cloud"></i> Groq AI (LLaMA)
+                                </label>
+                            </div>
+                            <small class="text-muted d-block mt-1">CLIP: Fast, local processing. Groq: More detailed descriptions using LLaMA-4-Scout model.</small>
+                        </div>
+                        
+                        <!-- CLIP Mode Selection (only shown when CLIP is selected) -->
+                        <div class="form-check form-switch mb-3" id="clip-options">
+                            <input class="form-check-input" type="checkbox" id="clip-fast-mode">
+                            <label class="form-check-label" for="clip-fast-mode">Fast Mode</label>
+                            <small class="text-muted d-block">Toggle between standard (higher quality) and fast (quicker response) CLIP models.</small>
+                        </div>
+                        
+                        <input class="form-control" type="file" id="image-to-text-input" accept="image/*">
+                        <img id="image-to-text-preview" class="img-fluid mt-3 rounded d-none" alt="Image to Text preview" style="max-height: 256px;">
+                        <div class="mt-3">
+                            <button id="extract-text-btn" class="btn btn-primary w-100">Extract Text Description</button>
+                        </div>
+                        <div id="extracted-text-result" class="mt-3 p-3 border rounded d-none">
+                            <h6>Extracted Description:</h6>
+                            <p id="extracted-text-content"></p>
+                            <p id="clip-mode-used" class="text-muted small"></p>
+                            <button id="use-as-prompt-btn" class="btn btn-sm btn-outline-primary">Use as Prompt</button>
+                        </div>
+                    </div>
+                    
+                    <!-- Replace Background and Relight Controls -->
+                    <div id="replace-background-area" class="mb-3 d-none">
+                        <h6>Replace Background and Relight</h6>
+                        <p class="text-muted small">Upload a subject image and replace its background with AI-generated or uploaded images while adjusting lighting.</p>
+                        
+                        <!-- Subject Image Upload -->
+                        <div class="mb-3">
+                            <label for="subject-image-input" class="form-label">Subject Image</label>
+                            <input class="form-control" type="file" id="subject-image-input" accept="image/*">
+                            <small class="text-muted">Upload an image containing the subject you wish to change background and relight.</small>
+                            <img id="subject-image-preview" class="img-fluid mt-2 rounded d-none" alt="Subject preview" style="max-height: 200px;">
+                        </div>
+                        
+                        <!-- Background Options -->
+                        <div class="mb-3">
+                            <label class="form-label">Background Options</label>
+                            <div class="form-check">
+                                <input class="form-check-input" type="radio" name="background-option" id="background-prompt-option" value="prompt" checked>
+                                <label class="form-check-label" for="background-prompt-option">Generate background with prompt</label>
+                            </div>
+                            <div class="form-check">
+                                <input class="form-check-input" type="radio" name="background-option" id="background-image-option" value="reference">
+                                <label class="form-check-label" for="background-image-option">Use reference image for background</label>
+                            </div>
+                            <div class="form-check">
+                                <input class="form-check-input" type="radio" name="background-option" id="keep-background-option" value="keep-original">
+                                <label class="form-check-label" for="keep-background-option">Keep original background (relight only)</label>
+                            </div>
+                        </div>
+                        
+                        <!-- Background Prompt -->
+                        <div class="mb-3" id="background-prompt-container">
+                            <label for="background-prompt" class="form-label">Background Prompt</label>
+                            <textarea class="form-control" id="background-prompt" rows="2" placeholder="Describe the background you want (e.g., 'a sunny beach with palm trees')"></textarea>
+                            <small class="text-muted">Describe what you want to see in the background.</small>
+                        </div>
+                        
+                        <!-- Background Reference Image -->
+                        <div class="mb-3 d-none" id="background-reference-container">
+                            <label for="background-reference-input" class="form-label">Background Reference Image</label>
+                            <input class="form-control" type="file" id="background-reference-input" accept="image/*">
+                            <small class="text-muted">Upload an image whose style you wish to use in the background.</small>
+                            <img id="background-reference-preview" class="img-fluid mt-2 rounded d-none" alt="Background reference preview" style="max-height: 200px;">
+                        </div>
+                        
+                        <!-- Foreground Prompt -->
+                        <div class="mb-3">
+                            <label for="foreground-prompt" class="form-label">Foreground Prompt (Optional)</label>
+                            <input type="text" class="form-control" id="foreground-prompt" placeholder="Description of the subject">
+                            <small class="text-muted">Describe the subject to prevent background elements from bleeding into it.</small>
+                        </div>
+                        
+                        <!-- Lighting Options -->
+                        <div class="mb-3">
+                            <label class="form-label">Lighting Options</label>
+                            <div class="form-check">
+                                <input class="form-check-input" type="radio" name="light-option" id="no-lighting-option" value="none" checked>
+                                <label class="form-check-label" for="no-lighting-option">No lighting adjustment</label>
+                            </div>
+                            <div class="form-check">
+                                <input class="form-check-input" type="radio" name="light-option" id="direction-lighting-option" value="direction">
+                                <label class="form-check-label" for="direction-lighting-option">Adjust lighting direction</label>
+                            </div>
+                            <div class="form-check">
+                                <input class="form-check-input" type="radio" name="light-option" id="reference-lighting-option" value="reference">
+                                <label class="form-check-label" for="reference-lighting-option">Use reference image for lighting</label>
+                            </div>
+                        </div>
+                        
+                        <!-- Light Direction -->
+                        <div class="mb-3 d-none" id="light-direction-container">
+                            <label for="light-direction" class="form-label">Light Direction</label>
+                            <select class="form-select" id="light-direction">
+                                <option value="above">Above</option>
+                                <option value="below">Below</option>
+                                <option value="left">Left</option>
+                                <option value="right">Right</option>
+                            </select>
+                        </div>
+                        
+                        <!-- Light Reference Image -->
+                        <div class="mb-3 d-none" id="light-reference-container">
+                            <label for="light-reference-input" class="form-label">Light Reference Image</label>
+                            <input class="form-control" type="file" id="light-reference-input" accept="image/*">
+                            <small class="text-muted">Upload an image with the desired lighting.</small>
+                            <img id="light-reference-preview" class="img-fluid mt-2 rounded d-none" alt="Light reference preview" style="max-height: 200px;">
+                        </div>
+                        
+                        <!-- Light Strength -->
+                        <div class="mb-3 d-none" id="light-strength-container">
+                            <label for="light-strength" class="form-label">Light Strength: <span id="light-strength-value">0.3</span></label>
+                            <input type="range" class="form-range" min="0" max="1" step="0.1" value="0.3" id="light-strength">
+                            <small class="text-muted">Controls the strength of the light source (1.0 is brighter, 0.0 is dimmer).</small>
+                        </div>
+                        
+                        <!-- Advanced Options -->
+                        <div class="mb-3">
+                            <button class="btn btn-sm btn-outline-secondary" type="button" data-bs-toggle="collapse" data-bs-target="#advanced-options" aria-expanded="false" aria-controls="advanced-options">
+                                Advanced Options
+                            </button>
+                            <div class="collapse mt-2" id="advanced-options">
+                                <div class="card card-body">
+                                    <!-- Preserve Original Subject -->
+                                    <div class="mb-3">
+                                        <label for="preserve-subject" class="form-label">Preserve Original Subject: <span id="preserve-subject-value">0.6</span></label>
+                                        <input type="range" class="form-range" min="0" max="1" step="0.1" value="0.6" id="preserve-subject">
+                                        <small class="text-muted">How much to preserve the original subject (1.0 is exact match, 0.0 allows more lighting changes).</small>
+                                    </div>
+                                    
+                                    <!-- Original Background Depth -->
+                                    <div class="mb-3">
+                                        <label for="background-depth" class="form-label">Background Depth: <span id="background-depth-value">0.5</span></label>
+                                        <input type="range" class="form-range" min="0" max="1" step="0.1" value="0.5" id="background-depth">
+                                        <small class="text-muted">Controls the generated background to have the same depth as the original subject image.</small>
+                                    </div>
+                                    
+                                    <!-- Negative Prompt -->
+                                    <div class="mb-3">
+                                        <label for="bg-negative-prompt" class="form-label">Negative Prompt</label>
+                                        <textarea class="form-control" id="bg-negative-prompt" rows="2" placeholder="What you don't want to see in the output"></textarea>
+                                        <small class="text-muted">Describe what you do not wish to see in the output image.</small>
+                                    </div>
+                                    
+                                    <!-- Seed -->
+                                    <div class="mb-3">
+                                        <label for="bg-seed" class="form-label">Seed</label>
+                                        <div class="input-group">
+                                            <input type="number" class="form-control" id="bg-seed" value="0">
+                                            <button class="btn btn-outline-secondary" type="button" id="bg-random-seed-btn">
+                                                <i class="bi bi-arrow-repeat"></i>
+                                            </button>
+                                        </div>
+                                        <small class="text-muted">A specific value for reproducible results (0 for random).</small>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- Submit Button -->
+                        <div class="mt-3">
+                            <button id="replace-background-btn" class="btn btn-primary w-100">Replace Background & Relight</button>
+                        </div>
+                        
+                        <!-- Processing Status -->
+                        <div id="processing-status" class="mt-3 p-3 border rounded d-none">
+                            <h6>Processing Status:</h6>
+                            <div class="d-flex align-items-center">
+                                <div class="spinner-border spinner-border-sm me-2" role="status">
+                                    <span class="visually-hidden">Loading...</span>
+                                </div>
+                                <p class="mb-0" id="processing-message">Processing your image...</p>
+                            </div>
+                            <p class="text-muted small mt-2">This may take 30-60 seconds. Please wait.</p>
+                        </div>
+                    </div>
+
+                    <!-- Removed SD3 ControlNet, Sketch, Control Structure, and Image Strength controls -->
+                </div>
+
+                <div class="card-custom mb-4" id="prompt-card">
+                    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
+                        <h5>Prompt</h5>
+                        <div class="d-flex gap-2">
+                            <button class="btn btn-chat" id="chat-btn" data-bs-toggle="modal" data-bs-target="#chatModal">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-chat-dots-fill" viewBox="0 0 16 16"><path d="M16 8c0 3.866-3.582 7-8 7a9.06 9.06 0 0 1-2.347-.306c-.584.296-1.925.864-4.181 1.234-.2.032-.352-.176-.273-.362.354-.836.674-1.95.77-2.966C.744 11.37 0 9.76 0 8c0-3.866 3.582-7 8-7s8 3.134 8 7zM5 8a1 1 0 1 0-2 0 1 1 0 0 0 2 0zm4 0a1 1 0 1 0-2 0 1 1 0 0 0 2 0zm3 1a1 1 0 1 0 0-2 1 1 0 0 0 0 2z"/></svg>
+                                Chat with AI
+                            </button>
+                            <button class="btn btn-enhance" id="enhance-btn">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-magic" viewBox="0 0 16 16">
+                                    <path d="M9.5 2.672a.5.5 0 1 0 1 0V.843a.5.5 0 0 0-1 0v1.829Zm4.5.035A.5.5 0 0 0 13.293 2L12 3.293a.5.5 0 1 0 .707.707L14 2.707a.5.5 0 0 0 0-.707ZM7.293 4L8 3.293a.5.5 0 1 0-.707-.707L6.586 3.5a.5.5 0 0 0 0 .707.5.5 0 0 0 .707 0Zm-.195-2.435a.5.5 0 1 0-1-1 .5.5 0 0 0 1 1Zm-2.2 2.2a.5.5 0 1 0-1 1 .5.5 0 0 0 1-1ZM11 10.293l1.707 1.707a.5.5 0 1 0 .707-.707L11.707 10a.5.5 0 0 0-.707.707Zm-7.414 2.828a.5.5 0 1 0 .707.707l1.293-1.293a.5.5 0 1 0-.707-.707L3.586 13.121ZM13 9.5a.5.5 0 1 0 0-1 .5.5 0 0 0 0 1Z"/>
+                                    <path d="M.5 10.93A.5.5 0 0 1 1 10.43l1.06-1.06a.5.5 0 0 1 .708 0l1.06 1.06a.5.5 0 0 1 0 .708l-1.06 1.06a.5.5 0 0 1-.708 0L1 11.638a.5.5 0 0 1-.5-.707Zm12.5 0a.5.5 0 0 1 .5.5v.793l1.06-1.06a.5.5 0 0 1 .708 0l1.06 1.06a.5.5 0 0 1 0 .708l-1.06 1.06a.5.5 0 0 1-.708 0L14.5 12.29V13a.5.5 0 0 1-1 0v-2.07a.5.5 0 0 1 .5-.5Z"/>
+                                </svg>
+                                Enhance with AI
+                            </button>
+                        </div>
+                    </div>
+                    <label for="positive-prompt" class="form-label">Positive Prompt</label>
+                    <textarea class="form-control prompt-area" id="positive-prompt" rows="3" placeholder="A stunning modern living room with a fireplace, detailed, 4k, high quality"></textarea>
+                    <div class="form-text">Be specific about style, colors, lighting, and quality</div>
+
+                    <label for="negative-prompt" class="form-label">Negative Prompt</label>
+                    <textarea class="form-control prompt-area" id="negative-prompt" rows="2">blurry, low quality, distorted, watermark, text</textarea>
+                    <div class="form-text d-flex justify-content-between">
+                        <span>Specify what you don't want in the image</span>
+                        <a href="#" id="show-samples-link">Show samples</a>
+                    </div>
+                    <div id="sample-prompts-container" class="d-none mt-2">
+                        <!-- Sample prompts will be injected here by JS -->
+                    </div>
+                    <div id="generated-image-container" class="generated-image-container">
+                        <!-- Image will be inserted here -->
+                        <div class="d-flex gap-2 justify-content-end">
+                            <button id="download-btn" class="btn btn-download" style="display: none;">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-download" viewBox="0 0 16 16">
+                                    <path d="M.5 9.9a.5.5 0 0 1 .5.5v2.5a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-2.5a.5.5 0 0 1 1 0v2.5a2 2 0 0 1-2 2H2a2 2 0 0 1-2-2v-2.5a.5.5 0 0 1 .5-.5z"/>
+                                    <path d="M7.646 11.854a.5.5 0 0 0 .708 0l3-3a.5.5 0 0 0-.708-.708L8.5 10.293V1.5a.5.5 0 0 0-1 0v8.793L5.354 8.146a.5.5 0 1 0-.708.708l3 3z"/>
+                                </svg>
+                            </button>
+                            <button id="gallery-btn" class="btn btn-gallery" data-bs-toggle="modal" data-bs-target="#galleryModal">
+                                <i class="bi bi-images"></i> Galerie
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card-custom" id="parameters-card">
+                    <h5>Parameters</h5>
+                    <!-- Removed image strength slider as it's only used for image-to-image mode -->
+                    <div class="mb-3" id="output-type-standard">
+                        <label for="output-type" class="form-label">Output Type</label>
+                        <select class="form-select" id="output-type">
+                            <option value="1024x1024" selected>Instagram Post (1:1)</option>
+                            <option value="768x1024">Instagram Story/Reel (portrait)</option>
+                            <option value="912x1024">Pinterest Pin (portrait)</option>
+                            <option value="1024x576">Facebook Post (16:9)</option>
+                            <option value="1024x768">Landscape format</option>
+                        </select>
+                    </div>
+                    
+                    <!-- Removed SD3 aspect ratio selector -->
+                    <div class="mb-3">
+                        <label for="steps" class="form-label">Steps: <span id="steps-value">30</span></label>
+                        <input type="range" class="form-range" min="10" max="50" value="30" id="steps">
+                        <div class="form-text">20-30 recommended</div>
+                    </div>
+                    <div class="mb-3">
+                        <label for="guidance-scale" class="form-label">Guidance Scale: <span id="guidance-scale-value">7.5</span></label>
+                        <input type="range" class="form-range" min="0" max="20" value="7.5" step="0.1" id="guidance-scale">
+                        <div class="form-text">7-10 recommended</div>
+                    </div>
+                    <div class="mb-3">
+                        <label for="seed" class="form-label">Seed (for reproducibility)</label>
+                        <div class="input-group">
+                            <input type="number" class="form-control" id="seed" value="42">
+                            <button class="btn btn-outline-secondary" type="button" id="random-seed-btn">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-arrow-repeat" viewBox="0 0 16 16"><path d="M11.534 7h3.932a.25.25 0 0 1 .192.41l-1.966 2.36a.25.25 0 0 1-.384 0l-1.966-2.36a.25.25 0 0 1 .192-.41zm-11 2h3.932a.25.25 0 0 0 .192-.41L2.692 6.23a.25.25 0 0 0-.384 0L.342 8.59A.25.25 0 0 0 .534 9z"/><path fill-rule="evenodd" d="M8 3c-1.552 0-2.94.707-3.857 1.818a.5.5 0 1 1-.771-.636A6.002 6.002 0 0 1 13.917 7H12.5A5.002 5.002 0 0 0 8 3zM3.5 12A5.002 5.002 0 0 0 8 15c1.552 0 2.94-.707 3.857-1.818a.5.5 0 1 1 .771.636A6.002 6.002 0 0 1 2.083 9H3.5a5.002 5.002 0 0 0 0 3z"/></svg>
+                            </button>
+                        </div>
+                    </div>
+                    <button class="btn btn-generate w-100" id="generate-btn">
+                        <i class="bi bi-stars me-2"></i> Generate Image
+                    </button>
+                </div>
+            </div>
+
+            <!-- Right Column: Image Preview -->
+            <div class="col-lg-5">
+                <div class="preview-area card-custom">
+                    <div id="outpaint-directions" class="d-flex justify-content-center gap-3 mt-2">
+                    </div>
+                    <div id="image-placeholder" class="d-flex justify-content-center align-items-center h-100">
+                        <p>Your generated image will appear here</p>
+                    </div>
+                    <div id="loading-spinner" class="d-none flex-column justify-content-center align-items-center h-100">
+                        <div class="spinner-border" role="status">
+                            <span class="visually-hidden">Loading...</span>
+                        </div>
+                        <p class="mt-3">Generating Image...</p>
+                        <p class="text-muted small">This may take 15-30 seconds</p>
+                    </div>
+                    <img id="result-image" src="" alt="Generated Image" class="img-fluid d-none">
+                    <div class="result-image-actions d-none" id="result-image-actions">
+                        <button class="btn-action" id="btn-view" title="View">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-eye" viewBox="0 0 16 16">
+                                <path d="M16 8s-3-5.5-8-5.5S0 8 0 8s3 5.5 8 5.5S16 8 16 8zM1.173 8a13.133 13.133 0 0 1 1.66-2.043C4.12 4.668 5.88 3.5 8 3.5c2.12 0 3.879 1.168 5.168 2.457A13.133 13.133 0 0 1 14.828 8c-.058.087-.122.183-.195.288-.335.48-.83 1.12-1.465 1.755C11.879 11.332 10.119 12.5 8 12.5c-2.12 0-3.879-1.168-5.168-2.457A13.134 13.134 0 0 1 1.172 8z"/>
+                                <path d="M8 5.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5zM4.5 8a3.5 3.5 0 1 1 7 0 3.5 3.5 0 0 1-7 0z"/>
+                            </svg>
+                        </button>
+                        <button class="btn-action" id="btn-download" title="Download">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-download" viewBox="0 0 16 16">
+                                <path d="M.5 9.9a.5.5 0 0 1 .5.5v2.5a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-2.5a.5.5 0 0 1 1 0v2.5a2 2 0 0 1-2 2H2a2 2 0 0 1-2-2v-2.5a.5.5 0 0 1 .5-.5z"/>
+                                <path d="M7.646 11.854a.5.5 0 0 0 .708 0l3-3a.5.5 0 0 0-.708-.708L8.5 10.293V1.5a.5.5 0 0 0-1 0v8.793L5.354 8.146a.5.5 0 1 0-.708.708l3 3z"/>
+                            </svg>
+                        </button>
+                        <button class="btn-action" id="btn-share" title="Share">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-share" viewBox="0 0 16 16">
+                                <path d="M13.5 1a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3zM11 2.5a2.5 2.5 0 1 1 .603 1.628l-6.718 3.12a2.499 2.499 0 0 1 0 1.504l6.718 3.12a2.5 2.5 0 1 1-.488.876l-6.718-3.12a2.5 2.5 0 1 1 0-3.256l6.718-3.12A2.5 2.5 0 0 1 11 2.5zm-8.5 4a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3zm11 5.5a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3z"/>
+                            </svg>
+                        </button>
+                        <button class="btn-action btn-delete" id="btn-delete" title="Delete">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-trash" viewBox="0 0 16 16">
+                                <path d="M5.5 5.5A.5.5 0 0 1 6 6v6a.5.5 0 0 1-1 0V6a.5.5 0 0 1 .5-.5Zm2.5 0a.5.5 0 0 1 .5.5v6a.5.5 0 0 1-1 0V6a.5.5 0 0 1 .5-.5Zm3 .5a.5.5 0 0 0-1 0v6a.5.5 0 0 0 1 0V6Z"/>
+                                <path d="M14.5 3a1 1 0 0 1-1 1H13v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V4h-.5a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1H6a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1h3.5a1 1 0 0 1 1 1v1ZM4.118 4 4 4.059V13a1 1 0 0 0 1 1h6a1 1 0 0 0 1-1V4.059L11.882 4H4.118ZM2.5 3h11V2h-11v1Z"/>
+                            </svg>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <footer class="text-center py-3">
+            <div class="footer-content">
+                <p>Decopp AI Studio &copy; 2025 - Powered by FastAPI and Stable Diffusion</p>
+                <p class="small">Creating beautiful AI-generated images for your design needs</p>
+            </div>
+        </footer>
+    </div>
+
+    <div class="toast-container position-fixed bottom-0 end-0 p-3">
+        <div id="error-toast" class="toast" role="alert" aria-live="assertive" aria-atomic="true">
+            <div class="toast-header bg-danger text-white">
+                <strong class="me-auto">Error</strong>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="toast" aria-label="Close"></button>
+            </div>
+            <div class="toast-body">
+            </div>
+        </div>
+    </div>
+
+    <!-- Image Lightbox -->
+    <div class="image-lightbox-overlay" id="image-lightbox">
+        <div class="lightbox-image-container">
+            <div class="lightbox-close" id="lightbox-close">×</div>
+            <img src="" alt="Enlarged Image" class="lightbox-image" id="lightbox-image">
+            <div class="lightbox-actions">
+                <button class="lightbox-download" id="lightbox-download">Download</button>
+                <div class="social-share-buttons">
+                    <button class="btn-share" onclick="shareImage(document.getElementById('lightbox-image').src, 'facebook')" title="Share on Facebook">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-facebook" viewBox="0 0 16 16">
+                            <path d="M16 8.049c0-4.446-3.582-8.05-8-8.05C3.58 0-.002 3.603-.002 8.05c0 4.017 2.926 7.347 6.75 7.951v-5.625h-2.03V8.05H6.75V6.275c0-2.017 1.195-3.131 3.022-3.131.876 0 1.791.157 1.791.157v1.98h-1.009c-.993 0-1.303.621-1.303 1.258v1.51h2.218l-.354 2.326H9.25V16c3.824-.604 6.75-3.934 6.75-7.951z"/>
+                        </svg>
+                    </button>
+                    <button class="btn-share" onclick="shareImage(document.getElementById('lightbox-image').src, 'twitter')" title="Share on Twitter">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-twitter-x" viewBox="0 0 16 16">
+                            <path d="M12.6.75h2.454l-5.36 6.142L16 15.25h-4.937l-3.867-5.07-4.425 5.07H.316l5.733-6.57L0 .75h5.063l3.495 4.633L12.601.75Zm-.86 13.028h1.36L4.323 2.145H2.865l8.875 11.633Z"/>
+                        </svg>
+                    </button>
+                    <button class="btn-share" onclick="shareImage(document.getElementById('lightbox-image').src, 'pinterest')" title="Share on Pinterest">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-pinterest" viewBox="0 0 16 16">
+                            <path d="M8 0a8 8 0 0 0-2.915 15.452c-.07-.633-.134-1.606.027-2.297.146-.625.938-3.977.938-3.977s-.239-.479-.239-1.187c0-1.113.645-1.943 1.448-1.943.682 0 1.012.512 1.012 1.127 0 .686-.437 1.712-.663 2.663-.188.796.4 1.446 1.185 1.446 1.422 0 2.515-1.5 2.515-3.664 0-1.915-1.377-3.254-3.342-3.254-2.276 0-3.612 1.707-3.612 3.471 0 .688.265 1.425.595 1.826a.24.24 0 0 1 .056.23c-.061.252-.196.796-.222.907-.035.146-.116.177-.268.107-1-.465-1.624-1.926-1.624-3.1 0-2.523 1.834-4.84 5.286-4.84 2.775 0 4.932 1.977 4.932 4.62 0 2.757-1.739 4.976-4.151 4.976-.811 0-1.573-.421-1.834-.919l-.498 1.902c-.181.695-.669 1.566-.995 2.097A8 8 0 1 0 8 0z"/>
+                        </svg>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Enhanced Gallery Modal -->
+    <div class="modal fade" id="galleryModal" tabindex="-1" aria-labelledby="galleryModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable">
+            <div class="modal-content gallery-modal-content">
+                <div class="modal-header gallery-header">
+                    <div class="gallery-header-content">
+                        <h5 class="modal-title" id="galleryModalLabel">
+                            <i class="bi bi-images me-2"></i>
+                            Galerie d'Images Générées
+                        </h5>
+                        <div class="gallery-stats">
+                            <span id="gallery-count">0 images</span>
+                        </div>
+                    </div>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body gallery-body">
+                    <!-- Gallery Filter/Sort Options -->
+                    <div class="gallery-controls mb-4">
+                        <div class="d-flex justify-content-between align-items-center flex-wrap gap-3">
+                            <div class="gallery-view-options">
+                                <div class="btn-group" role="group">
+                                    <button type="button" class="btn btn-outline-light btn-sm gallery-view-btn active" data-view="grid">
+                                        <i class="bi bi-grid-3x3-gap"></i> Grille
+                                    </button>
+                                    <button type="button" class="btn btn-outline-light btn-sm gallery-view-btn" data-view="list">
+                                        <i class="bi bi-list"></i> Liste
+                                    </button>
+                                </div>
+                            </div>
+                            <div class="gallery-sort">
+                                <select class="form-select form-select-sm" id="gallery-sort">
+                                    <option value="newest">Plus récent</option>
+                                    <option value="oldest">Plus ancien</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Gallery Container -->
+                    <div id="gallery-container" class="gallery-grid-enhanced">
+                        <!-- Images will be loaded here dynamically -->
+                    </div>
+                    
+                    <!-- Empty State -->
+                    <div id="gallery-empty-message" class="gallery-empty-state d-none">
+                        <div class="empty-state-content">
+                            <i class="bi bi-images empty-state-icon"></i>
+                            <h6>Aucune image générée</h6>
+                            <p class="text-muted">Commencez à créer des images pour les voir apparaître ici</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer gallery-footer">
+                    <div class="d-flex justify-content-between w-100">
+                        <button type="button" class="btn btn-outline-light" data-bs-dismiss="modal">
+                            <i class="bi bi-x-circle me-1"></i> Fermer
+                        </button>
+                        <button type="button" class="btn btn-danger" id="clear-gallery-btn">
+                            <i class="bi bi-trash me-1"></i> Vider la galerie
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Professional Image Viewer Modal -->
+    <div class="modal fade" id="imageViewerModal" tabindex="-1" aria-labelledby="imageViewerLabel" aria-hidden="true">
+        <div class="modal-dialog modal-fullscreen">
+            <div class="modal-content image-viewer-content">
+                <div class="image-viewer-header">
+                    <div class="viewer-controls">
+                        <button type="button" class="btn btn-viewer" id="prev-image-btn" title="Image précédente">
+                            <i class="bi bi-chevron-left"></i>
+                        </button>
+                        <div class="image-info">
+                            <span id="current-image-index">1</span> / <span id="total-images">1</span>
+                        </div>
+                        <button type="button" class="btn btn-viewer" id="next-image-btn" title="Image suivante">
+                            <i class="bi bi-chevron-right"></i>
+                        </button>
+                    </div>
+                    <div class="viewer-actions">
+                        <button type="button" class="btn btn-viewer" id="zoom-out-btn" title="Zoom arrière">
+                            <i class="bi bi-zoom-out"></i>
+                        </button>
+                        <button type="button" class="btn btn-viewer" id="zoom-in-btn" title="Zoom avant">
+                            <i class="bi bi-zoom-in"></i>
+                        </button>
+                        <button type="button" class="btn btn-viewer" id="reset-zoom-btn" title="Taille originale">
+                            <i class="bi bi-arrows-fullscreen"></i>
+                        </button>
+                        <button type="button" class="btn btn-viewer" id="download-current-btn" title="Télécharger">
+                            <i class="bi bi-download"></i>
+                        </button>
+                        <button type="button" class="btn btn-viewer" id="share-current-btn" title="Partager">
+                            <i class="bi bi-share"></i>
+                        </button>
+                        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                    </div>
+                </div>
+                <div class="image-viewer-body">
+                    <div class="image-container">
+                        <img id="viewer-image" src="" alt="Generated Image" />
+                    </div>
+                    <div class="image-details">
+                        <div class="image-metadata">
+                            <h6 id="image-prompt">Prompt de l'image</h6>
+                            <p class="text-muted mb-2" id="image-timestamp">Généré le</p>
+                            <div class="image-actions-detailed">
+                                <button class="btn btn-sm btn-outline-light me-2" id="copy-prompt-btn">
+                                    <i class="bi bi-clipboard me-1"></i> Copier le prompt
+                                </button>
+                                <button class="btn btn-sm btn-outline-danger" id="delete-current-btn">
+                                    <i class="bi bi-trash me-1"></i> Supprimer
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/fabric.js/5.3.1/fabric.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="/static/js/three-background.js" defer></script>
+    <script src="/static/js/script.js?v=1.1" defer></script>
+
+    <!-- Share Popup -->
+    <div class="share-popup" id="share-popup">
+        <div class="share-popup-content">
+            <div class="share-popup-header">
+                <h5>Share Image</h5>
+                <button id="share-close" class="share-close-btn">×</button>
+            </div>
+            <div class="share-options">
+                <div class="share-option" id="share-facebook">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" fill="currentColor" class="bi bi-facebook" viewBox="0 0 16 16">
+                        <path d="M16 8.049c0-4.446-3.582-8.05-8-8.05C3.58 0-.002 3.603-.002 8.05c0 4.017 2.926 7.347 6.75 7.951v-5.625h-2.03V8.05H6.75V6.275c0-2.017 1.195-3.131 3.022-3.131.876 0 1.791.157 1.791.157v1.98h-1.009c-.993 0-1.303.621-1.303 1.258v1.51h2.218l-.354 2.326H9.25V16c3.824-.604 6.75-3.934 6.75-7.951z"/>
+                    </svg>
+                    <span>Facebook</span>
+                </div>
+                <div class="share-option" id="share-twitter">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" fill="currentColor" class="bi bi-twitter-x" viewBox="0 0 16 16">
+                        <path d="M12.6.75h2.454l-5.36 6.142L16 15.25h-4.937l-3.867-5.07-4.425 5.07H.316l5.733-6.57L0 .75h5.063l3.495 4.633L12.601.75Zm-.86 13.028h1.36L4.323 2.145H2.865l8.875 11.633Z"/>
+                    </svg>
+                    <span>Twitter</span>
+                </div>
+                <div class="share-option" id="share-pinterest">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" fill="currentColor" class="bi bi-pinterest" viewBox="0 0 16 16">
+                        <path d="M8 0a8 8 0 0 0-2.915 15.452c-.07-.633-.134-1.606.027-2.297.146-.625.938-3.977.938-3.977s-.239-.479-.239-1.187c0-1.113.645-1.943 1.448-1.943.682 0 1.012.512 1.012 1.127 0 .686-.437 1.712-.663 2.663-.188.796.4 1.446 1.185 1.446 1.422 0 2.515-1.5 2.515-3.664 0-1.915-1.377-3.254-3.342-3.254-2.276 0-3.612 1.707-3.612 3.471 0 .688.265 1.425.595 1.826a.24.24 0 0 1 .056.23c-.061.252-.196.796-.222.907-.035.146-.116.177-.268.107-1-.465-1.624-1.926-1.624-3.1 0-2.523 1.834-4.84 5.286-4.84 2.775 0 4.932 1.977 4.932 4.62 0 2.757-1.739 4.976-4.151 4.976-.811 0-1.573-.421-1.834-.919l-.498 1.902c-.181.695-.669 1.566-.995 2.097A8 8 0 1 0 8 0z"/>
+                    </svg>
+                    <span>Pinterest</span>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Chat Modal -->
+    <div class="modal fade" id="chatModal" tabindex="-1" aria-labelledby="chatModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="chatModalLabel">Chat with Decopp AI Assistant</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <div id="chat-history" class="chat-history">
+                        <!-- Chat messages will be appended here -->
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <div class="voice-controls mb-2 w-100">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <button class="btn btn-voice" id="voice-input-btn" title="Activer l'entrée vocale">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" fill="currentColor" class="bi bi-mic" viewBox="0 0 16 16">
+                                    <path d="M3.5 6.5A.5.5 0 0 1 4 7v1a4 4 0 0 0 8 0V7a.5.5 0 0 1 1 0v1a5 5 0 0 1-4.5 4.975V15h3a.5.5 0 0 1 0 1h-7a.5.5 0 0 1 0-1h3v-2.025A5 5 0 0 1 3 8V7a.5.5 0 0 1 .5-.5z"/>
+                                    <path d="M10 8a2 2 0 1 1-4 0V3a2 2 0 1 1 4 0v5zM8 0a3 3 0 0 0-3 3v5a3 3 0 0 0 6 0V3a3 3 0 0 0-3-3z"/>
+                                </svg>
+                            </button>
+                            <div class="voice-waveform" id="voice-waveform">
+                                <div class="voice-bar"></div>
+                                <div class="voice-bar"></div>
+                                <div class="voice-bar"></div>
+                                <div class="voice-bar"></div>
+                                <div class="voice-bar"></div>
+                                <div class="voice-bar"></div>
+                                <div class="voice-bar"></div>
+                                <div class="voice-bar"></div>
+                            </div>
+                            <button class="btn btn-voice" id="text-to-speech-toggle" title="Activer/désactiver la synthèse vocale">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" fill="currentColor" class="bi bi-volume-up" viewBox="0 0 16 16">
+                                    <path d="M11.536 14.01A8.473 8.473 0 0 0 14.026 8a8.473 8.473 0 0 0-2.49-6.01l-.708.707A7.476 7.476 0 0 1 13.025 8c0 2.071-.84 3.946-2.197 5.303l.708.707z"/>
+                                    <path d="M10.121 12.596A6.48 6.48 0 0 0 12.025 8a6.48 6.48 0 0 0-1.904-4.596l-.707.707A5.483 5.483 0 0 1 11.025 8a5.483 5.483 0 0 1-1.61 3.89l.706.706z"/>
+                                    <path d="M10.025 8a4.486 4.486 0 0 1-1.318 3.182L8 10.475A3.489 3.489 0 0 0 9.025 8c0-.966-.392-1.841-1.025-2.475l.707-.707A4.486 4.486 0 0 1 10.025 8zM7 4a.5.5 0 0 0-.812-.39L3.825 5.5H1.5A.5.5 0 0 0 1 6v4a.5.5 0 0 0 .5.5h2.325l2.363 1.89A.5.5 0 0 0 7 12V4zM4.312 6.39 6 5.04v5.92L4.312 9.61A.5.5 0 0 0 4 9.5H2v-3h2a.5.5 0 0 0 .312-.11z"/>
+                                </svg>
+                            </button>
+                        </div>
+                    </div>
+                    <div class="input-group">
+                        <input type="text" id="chat-input" class="form-control" placeholder="Décrivez l'image que vous souhaitez créer..." autocomplete="off">
+                        <button type="button" id="chat-send-btn">
+                            <i class="bi bi-send-fill"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Scripts -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="/static/js/three.min.js"></script>
+    <script src="/static/js/three-background.js"></script>
+    <script src="/static/js/audio.js"></script>
+    <script src="/static/js/script.js"></script>
+    <script src="/static/js/chat.js"></script>
+</body>
+</html>
